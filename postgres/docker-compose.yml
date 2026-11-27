@@ -1,0 +1,41 @@
+# Postgres partilhado do Orange Pi. Um cluster, uma base por projeto.
+# O volume task_hive_pg já tem os dados do TaskHive — é externo.
+# Não corras `docker compose down -v` aqui.
+
+name: postgres
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: shared-postgres
+    restart: unless-stopped
+    env_file: .env
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    cpus: "1.5"
+    volumes:
+      - task_hive_pg:/var/lib/postgresql/data
+    ports:
+      # LAN de testes. Clientes (psql, DBeaver) usam o IP do Pi na porta 5433.
+      # As apps na rede Docker usam shared-postgres:5432.
+      - "0.0.0.0:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      shared-db:
+        aliases:
+          - postgres
+
+networks:
+  shared-db:
+    external: true
+    name: shared-db
+
+volumes:
+  task_hive_pg:
+    external: true
+    name: task_hive_pg

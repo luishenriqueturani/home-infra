@@ -1,0 +1,2 @@
+.env
+observability/scrape.d/*.yml
